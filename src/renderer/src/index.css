@@ -1,0 +1,597 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* ─── Theme tokens ─── */
+.light {
+  --bg: #f5f5f5;
+  --card-bg: #ffffff;
+  --border: #e2e2e2;
+  --text-primary: #1a1a1a;
+  --text-secondary: #777;
+  --text-muted: #aaa;
+  --slider-bg: #e8e8e8;
+  --tick-color: #bbb;
+  --tick-major: #999;
+  --add-btn: #ddd;
+  --add-btn-hover: #ccc;
+  --search-bg: #fff;
+  --result-hover: #f0f0f0;
+  --shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08);
+  --indicator: #555;
+}
+
+.dark {
+  --bg: #1e1e1e;
+  --card-bg: #2a2a2a;
+  --border: #3a3a3a;
+  --text-primary: #f0f0f0;
+  --text-secondary: #aaa;
+  --text-muted: #666;
+  --slider-bg: #333;
+  --tick-color: #555;
+  --tick-major: #777;
+  --add-btn: #3a3a3a;
+  --add-btn-hover: #4a4a4a;
+  --search-bg: #333;
+  --result-hover: #3e3e3e;
+  --shadow: 0 8px 32px rgba(0,0,0,0.5);
+  --indicator: #aaa;
+}
+
+/* ─── App shell ─── */
+.app {
+  width: 420px;
+  background: var(--card-bg);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  position: relative;
+}
+
+/* ─── Drag handle (title bar) ─── */
+.drag-handle {
+  height: 28px;
+  background: var(--card-bg);
+  -webkit-app-region: drag;
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.drag-handle::after {
+  content: '';
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+/* ─── Slider / ruler ─── */
+.slider-container {
+  height: 52px;
+  background: var(--slider-bg);
+  cursor: ew-resize;
+  position: relative;
+  user-select: none;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.slider-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    var(--slider-bg) 0%,
+    transparent 15%,
+    transparent 85%,
+    var(--slider-bg) 100%
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ruler {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0 40px;
+  gap: 6px;
+  transform: translateX(calc(var(--progress, 50%) * -1 + 50%));
+  transition: transform 0.05s linear;
+}
+
+.tick {
+  flex-shrink: 0;
+  width: 1.5px;
+  background: var(--tick-color);
+  border-radius: 1px;
+  margin-bottom: 10px;
+}
+
+.tick-major {
+  height: 22px;
+  background: var(--tick-major);
+}
+
+.tick-minor {
+  height: 13px;
+}
+
+/* Center indicator line */
+.slider-indicator {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-0.75px);
+  width: 1.5px;
+  background: var(--indicator);
+  border-radius: 1px;
+  z-index: 3;
+}
+
+/* ─── Offset badge ─── */
+.offset-badge {
+  position: absolute;
+  top: 34px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #3b82f6;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  z-index: 10;
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+.offset-badge:hover {
+  background: #2563eb;
+}
+
+/* ─── Zones list ─── */
+.zones-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.zone-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 12px 4px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+  -webkit-app-region: no-drag;
+  position: relative;
+}
+
+.zone-row:hover {
+  background: var(--result-hover);
+}
+
+.zone-row-dragging {
+  opacity: 0.4;
+}
+
+/* Drag grip */
+.drag-grip {
+  font-size: 16px;
+  color: var(--text-muted);
+  cursor: grab;
+  padding: 0 6px;
+  user-select: none;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+  letter-spacing: -2px;
+}
+
+.zone-row:hover .drag-grip {
+  opacity: 1;
+}
+
+.drag-grip:active {
+  cursor: grabbing;
+}
+
+/* Remove button */
+.remove-btn {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s, background 0.15s;
+  margin-left: auto;
+  padding: 0;
+}
+
+.zone-row:hover .remove-btn {
+  opacity: 1;
+}
+
+.remove-btn:hover {
+  background: var(--border);
+  color: var(--text-primary);
+}
+
+/* Copied feedback */
+.copied-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4ade80;
+  letter-spacing: 0.3px;
+}
+
+.zone-left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.zone-city {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--text-primary);
+  letter-spacing: -0.3px;
+}
+
+.zone-offset {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.zone-right {
+  text-align: right;
+  cursor: pointer;
+  flex: 1;
+}
+
+.zone-time {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.time-digits {
+  font-size: 38px;
+  font-weight: 300;
+  letter-spacing: -1px;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.time-period {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 2px;
+}
+
+.zone-day {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* ─── Add zone ─── */
+.add-zone-row {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: no-drag;
+}
+
+.add-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  transition: background 0.15s;
+}
+
+.add-btn:hover {
+  background: var(--add-btn-hover);
+}
+
+.add-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--search-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+}
+
+.search-input:focus {
+  border-color: #3b82f6;
+}
+
+.search-results {
+  max-height: 160px;
+  overflow-y: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--search-bg);
+}
+
+.search-result {
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.search-result:hover {
+  background: var(--result-hover);
+}
+
+.search-no-results {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ─── Bottom bar ─── */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  -webkit-app-region: no-drag;
+}
+
+.legend {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ─── 24h toggle ─── */
+.toggle-24h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.toggle-24h input[type='checkbox'] {
+  width: 32px;
+  height: 18px;
+  appearance: none;
+  background: var(--border);
+  border-radius: 9px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.toggle-24h input[type='checkbox']:checked {
+  background: #3b82f6;
+}
+
+.toggle-24h input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+
+.toggle-24h input[type='checkbox']:checked::after {
+  transform: translateX(14px);
+}
+
+/* ─── Category popover ─── */
+.legend-item-clickable {
+  cursor: pointer;
+  position: relative;
+  border-radius: 4px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  transition: background 0.15s;
+}
+
+.legend-item-clickable:hover {
+  background: var(--border);
+}
+
+.category-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  z-index: 100;
+  width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.category-popover::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--border);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.popover-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.popover-input {
+  flex: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--search-bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+  min-width: 0;
+}
+
+.popover-input:focus {
+  border-color: #3b82f6;
+}
+
+.color-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.color-picker {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  flex-shrink: 0;
+}
+
+.color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+  border-radius: 6px;
+}
+
+.color-picker::-webkit-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.color-hex {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+
+.popover-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preset-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.1s;
+  outline-offset: 2px;
+}
+
+.preset-dot:hover {
+  transform: scale(1.2);
+}
+
+/* ─── Scrollbar ─── */
+.zones-list::-webkit-scrollbar {
+  width: 4px;
+}
+.zones-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.zones-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
