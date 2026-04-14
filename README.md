@@ -41,7 +41,13 @@
 
 ## 📸 Screenshots
 
-> _Screenshots coming soon. Have one to share? Open a PR!_
+<p align="center">
+  <img src="resources/screenshots/app.png" alt="Timezone Converter app screenshot" width="420" />
+</p>
+
+<p align="center">
+  <img src="resources/screenshots/linkedin-banner.png" alt="Timezone Converter banner" width="600" />
+</p>
 
 ---
 
